@@ -713,8 +713,11 @@ class Game {
                     while (attempts < 20) {
                         const tx = zone.x + randInt(2, zone.w - 3);
                         const ty = zone.y + randInt(2, zone.h - 3);
-                        if (!this.world.blocksMonster(tx, ty)) {
-                            const pos = tileToWorld(tx, ty);
+                        const pos = tileToWorld(tx, ty);
+                        // Leave a new player room to find their feet, by the
+                        // same distance later arrivals keep.
+                        const clear = dist(pos.x, pos.y, this.player.x, this.player.y) > 300;
+                        if (clear && !this.world.blocksMonster(tx, ty)) {
                             this.monsters.push(new Monster(type, pos.x, pos.y));
                             break;
                         }

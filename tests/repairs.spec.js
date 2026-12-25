@@ -260,3 +260,21 @@ test("the pack shows the damage a bow really does", async ({ page }) => {
     });
     expect(shown).toBe(real);
 });
+
+test("a new adventure never begins with a monster beside the player", async ({ page }) => {
+    const seen = await page.evaluate(() => {
+        const g = window.game;
+        let nearest = Infinity, fewest = Infinity;
+        for (let i = 0; i < 40; i++) {
+            g.resetState();
+            fewest = Math.min(fewest, g.monsters.filter(m => m.type === "goblin").length);
+            for (const m of g.monsters) {
+                nearest = Math.min(nearest, dist(m.x, m.y, g.player.x, g.player.y));
+            }
+        }
+        return { nearest, fewest };
+    });
+    expect(seen.nearest).toBeGreaterThan(300);
+    // The meadow and the forest still get their goblins.
+    expect(seen.fewest).toBeGreaterThanOrEqual(6);
+});

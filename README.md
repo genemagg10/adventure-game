@@ -27,7 +27,7 @@ Current features include:
 - Fountain of Youth riddles.
 - The Clubhouse: beat the Green Knight, walk back to his castle with a full pack of five animals, and the place stops being a fortress. Warded against monsters, permanently worth +30 max HP the first time the player walks in, and full of music and dancing animals.
 - Friendly wild animals that can be tamed with apples and accompany the player. A companion fights what threatens Ingoizer, and monsters fight back: they hunt the pack as readily as the hero, and an animal that bites one has its attention until the grudge wears off.
-- A sprint that runs on energy. Hold the sprint key to move faster, watching the energy bar drain as you go; when it runs dry you drop back to a walk. Energy comes only from eating apples — each one you eat fills a quarter of the bar — so the fruit you gather in the wild is worth keeping.
+- A sprint that runs on energy. Hold the sprint key to move faster, watching the energy bar drain as you go; when it runs dry you drop back to a walk. Energy comes only from eating apples — each one you eat fills the whole bar — so the fruit you gather in the wild is worth keeping.
 - Keyboard and touch controls, mobile landscape play, sound, inventory, shops, a mini map, and a world map.
 - An announcement, with a tune of its own, for charting every last cell of the surface map.
 - A Hall of Champions. After you choose a sibling, a new adventure asks for a short player tag. First-time story milestones from that run are written to a board you can open from the title screen or the pause menu. Champions are ranked by the deeds they have earned. Until a shared hall is connected, the board keeps what this browser has recorded. See `docs/hall-of-deeds.md`.

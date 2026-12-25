@@ -424,7 +424,46 @@ const SaveSystem = {
         this.restoreCaves(game.caveWorlds, data.caves);
         this.restoreSky(game.skyWorld, data.sky);
         this.syncHeldPickups(game);
+        this.settleBossRewards(game);
         return true;
+    },
+
+    // Boss rewards used to arrive a few seconds after the boss fell, and a save
+    // made in between kept the victory without them. Hand over what is owed.
+    settleBossRewards(game) {
+        const fallen = game.caveBossDefeated || {};
+        for (const entrance of CAVE_ENTRANCES) {
+            if (!fallen[entrance.id]) continue;
+            if (entrance.difficulty === 3) game.player.purpleGemAttack = true;
+            if (entrance.difficulty === 4) {
+                game.player.purpleGemArmor = true;
+                game.player.hasGauntlet = true;
+            }
+        }
+        if (game.bossDefeated && !game.greenlandsUnlocked) {
+            game.greenlandsUnlocked = true;
+            game.world.unlockGreenlands();
+            this.stepOffSolidGround(game);
+        }
+    },
+
+    // The green domain may have just risen under the player's feet.
+    stepOffSolidGround(game) {
+        if (!game.onSurface) return;
+        const at = worldToTile(game.player.x, game.player.y);
+        if (!game.world.isSolid(at.x, at.y)) return;
+        for (let r = 1; r < 20; r++) {
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                    if (game.world.isSolid(at.x + dx, at.y + dy)) continue;
+                    const pos = tileToWorld(at.x + dx, at.y + dy);
+                    game.player.x = pos.x;
+                    game.player.y = pos.y;
+                    return;
+                }
+            }
+        }
     },
 
     // A key already in hand should not be lying on the ground again.

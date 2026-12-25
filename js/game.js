@@ -382,6 +382,13 @@ class Game {
             }
         });
 
+        // The key-up for a held key goes to whatever window has focus. Let go
+        // of everything when that stops being this one.
+        window.addEventListener("blur", () => {
+            for (const action of Object.keys(this.keys)) this.keys[action] = false;
+            this.keyJustPressed = {};
+        });
+
         // The minimap is also the way into the world map, on every device.
         // Touch has its own handler in touch.js so a tap never fires twice.
         const minimap = this.minimapCanvas.parentElement;
@@ -420,6 +427,7 @@ class Game {
         this.lastMinimapRender = 0;
         this.minimapStateSignature = "";
         this.engagedPlayTime = 0;
+        this.savedPlayTime = null;
         this.worldTime = 0;
         this.wasNight = false;
         this.sound.init();
@@ -605,6 +613,7 @@ class Game {
         if (this.state !== "playing" || !this.player) return false;
         const snapshot = SaveSystem.capture(this);
         const ok = SaveSystem.write(slot, snapshot);
+        if (ok) this.savedPlayTime = this.engagedPlayTime;
         // Whoever asked for the save says so - the pause menu writes the result
         // into its own panel, so a notification here would only say it twice.
         if (ok) this.sound.menuSelect();
@@ -627,6 +636,8 @@ class Game {
         // A fresh game on the save's own seed, then the save laid over the top.
         this.resetState(data.world && data.world.gemSeed);
         SaveSystem.restore(this, data);
+        this.savedPlayTime = this.engagedPlayTime;
+        this.repopulateRealm();
         // A save from before the clock has no worldTime, so the overlay leaves
         // the fresh daytime default. Don't announce a night the player just loaded.
         this.wasNight = this.isNight();
@@ -643,6 +654,39 @@ class Game {
         this.beginLoop();
         this.syncDestroyerDeeds();
         return true;
+    }
+
+    // Leaving now would lose something. Play time only moves while the game is
+    // being played; the couple of seconds allow for closing the menu after a
+    // save and opening it again to leave.
+    hasUnsavedPlay() {
+        return this.savedPlayTime === null || this.engagedPlayTime - this.savedPlayTime > 2000;
+    }
+
+    // A save keeps where the player stood but not the creatures around them.
+    // Climbing down or up normally fills a cave or the Cloudlands; loading
+    // straight into one has to do the same.
+    repopulateRealm() {
+        const clear = (list, range) => list.filter(
+            m => dist(m.x, m.y, this.player.x, this.player.y) > range);
+        if (this.inCave && this.caveWorlds[this.activeCaveId]) {
+            this.spawnCaveMonstersForCave(this.caveWorlds[this.activeCaveId]);
+            this.caveMonsters = clear(this.caveMonsters, 200);
+            this.spawnRealmFlock("cave");
+        } else if (this.inSky) {
+            this.spawnInitialSkyMonsters();
+            this.skyMonsters = clear(this.skyMonsters, 260);
+            this.spawnRealmFlock("sky");
+        }
+    }
+
+    // The scene that plays a moment after a boss falls. It belongs to the run
+    // the boss fell in, so it stays quiet if that run has been left or replaced.
+    afterBossFalls(delay, scene) {
+        const player = this.player;
+        setTimeout(() => {
+            if (this.player === player && this.state === "playing") scene();
+        }, delay);
     }
 
     restart() {
@@ -1287,17 +1331,15 @@ class Game {
 
         // Handle menu input
         if (this.keyJustPressed.map) {
-            if (!this.ui.isShopOpen() && !this.ui.isInventoryOpen()) {
+            if (this.ui.isMapOpen() || !inMenu) {
                 this.ui.toggleMap();
             }
         }
         if (this.keyJustPressed.inventory) {
-            if (!this.ui.isShopOpen() && !this.ui.isMapOpen()) {
-                if (this.ui.isInventoryOpen()) {
-                    this.ui.closeInventory();
-                } else {
-                    this.ui.openInventory(this.player);
-                }
+            if (this.ui.isInventoryOpen()) {
+                this.ui.closeInventory();
+            } else if (!inMenu) {
+                this.ui.openInventory(this.player);
             }
         }
         if (this.keyJustPressed.interact && this.ui.dialogActive) {
@@ -1318,7 +1360,8 @@ class Game {
             else if (this.ui.isEnchantOpen()) this.ui.closeEnchant();
             else if (this.ui.isLoreOpen()) this.ui.closeLore();
             else if (this.ui.isPauseOpen()) this.ui.closePause();
-            else this.ui.openPause();
+            // A riddle waits for its answer; the menu would open on top of it.
+            else if (!this.ui.isRiddleOpen()) this.ui.openPause();
         }
 
         if (inMenu) {
@@ -1968,19 +2011,24 @@ class Game {
             this.ui.hideBossHealth();
             this.sound.bossDefeat();
             const caveWorld = this.caveWorlds[caveId];
-            setTimeout(() => {
+            // The reward is theirs from the killing blow, so a save made before
+            // the scene plays still has it.
+            if (caveWorld.difficulty === 3) {
+                this.player.purpleGemAttack = true;
+            } else if (caveWorld.difficulty === 4) {
+                this.player.purpleGemArmor = true;
+                this.player.hasGauntlet = true;
+            }
+            this.afterBossFalls(2000, () => {
                 this.sound.victoryFanfare();
                 if (caveWorld.difficulty === 3) {
                     // NW cave boss drops purple gem of attack
-                    this.player.purpleGemAttack = true;
                     this.ui.showNotification(`${PURPLE_GEMS.attack.icon} ${PURPLE_GEMS.attack.name} obtained! (+${PURPLE_GEMS.attack.bonus} DMG)`);
                     this.ui.showDialog(`The warden crumbles, and the chest he had been standing over all this time falls open. Inside is the ${PURPLE_GEMS.attack.name}!`, () => {
                         this.ui.showDialog(`All your weapons deal +${PURPLE_GEMS.attack.bonus} additional damage!`);
                     });
                 } else if (caveWorld.difficulty === 4) {
                     // NE cave boss drops purple gem of armor + Titan's Gauntlet
-                    this.player.purpleGemArmor = true;
-                    this.player.hasGauntlet = true;
                     this.ui.showNotification(`${PURPLE_GEMS.armor.icon} ${PURPLE_GEMS.armor.name} obtained! (+${PURPLE_GEMS.armor.bonus} DEF)`);
                     this.ui.showDialog(`The titan crumbles, and the chest at the back of his lair falls open. Inside is the ${PURPLE_GEMS.armor.name}!`, () => {
                         this.ui.showDialog(`All your armor gains +${PURPLE_GEMS.armor.bonus} additional defense!`, () => {
@@ -1989,7 +2037,7 @@ class Game {
                         });
                     });
                 }
-            }, 2000);
+            });
             return;
         }
 
@@ -2004,7 +2052,7 @@ class Game {
             // than the Knight's Armor, and with the beast dead the Waiting
             // Ground will finally take a Worldtree Seed.
             const gotArmor = this.player.addArmor(GIANT_TURTLE.armorDrop);
-            setTimeout(() => {
+            this.afterBossFalls(2000, () => {
                 const a = ARMOR[GIANT_TURTLE.armorDrop];
                 if (gotArmor) {
                     this.sound.weaponPickup();
@@ -2023,7 +2071,7 @@ class Game {
                         );
                     });
                 });
-            }, 2000);
+            });
             return;
         }
 
@@ -2036,7 +2084,7 @@ class Game {
             this.sound.bossDefeat();
             // Drop Magic Charm
             this.player.hasMagicCharm = true;
-            setTimeout(() => {
+            this.afterBossFalls(2000, () => {
                 this.ui.showNotification(`${MAGIC_CHARM.icon} ${MAGIC_CHARM.name} obtained! (+${MAGIC_CHARM.damageBonus} DMG all weapons)`);
                 this.ui.showDialog("The Green Knight crumbles and drops a shimmering Magic Charm!", () => {
                     this.ui.showDialog(`The ${MAGIC_CHARM.name} empowers all your weapons with +${MAGIC_CHARM.damageBonus} attack damage!`, () => {
@@ -2057,7 +2105,7 @@ class Game {
                         });
                     });
                 });
-            }, 2000);
+            });
             return;
         }
 
@@ -2072,14 +2120,14 @@ class Game {
             this.player.hasDarkCrest = true;
             this.player.maxHp += DARK_CREST.maxHpBonus;
             this.player.hp = Math.min(this.player.hp + DARK_CREST.maxHpBonus, this.player.maxHp);
-            setTimeout(() => {
+            // The green domain opens with the killing blow, so a save made
+            // before the scene plays still leads on to it.
+            this.greenlandsUnlocked = true;
+            this.world.unlockGreenlands();
+            this.spawnGreenMonsters();
+            this.afterBossFalls(3000, () => {
                 this.sound.victoryFanfare();
                 this.ui.showNotification(`${DARK_CREST.icon} ${DARK_CREST.name} obtained! (+${DARK_CREST.maxHpBonus} Max HP)`);
-                // Unlock greenlands
-                this.greenlandsUnlocked = true;
-                this.world.unlockGreenlands();
-                // Spawn green monster types
-                this.spawnGreenMonsters();
                 this.ui.showDialog(`The Black Knight drops the ${DARK_CREST.name}! Your max HP increases by ${DARK_CREST.maxHpBonus}!`, () => {
                     this.ui.showDialog("The shroud over Ing Castle thins and lifts. Somewhere inside the great hall, something heavy slides off a rail and hits the floor.", () => {
                         this.ui.showDialog("Go into the castle. There is a tapestry on the north wall of the great hall that he kept covered, and it is yours to read now.", () => {
@@ -2090,7 +2138,7 @@ class Game {
                         });
                     });
                 });
-            }, 3000);
+            });
             return;
         }
 
@@ -2927,6 +2975,13 @@ class Game {
     }
 
     exitCave(exitData) {
+        // A guardian left mid-fight goes back to waiting, so walking in again
+        // meets him again. His health bar stays down there with him.
+        const caveId = this.activeCaveId;
+        if (this.caveBossSpawned[caveId] && !this.caveBossDefeated[caveId]) {
+            this.caveBossSpawned[caveId] = false;
+        }
+        this.ui.hideBossHealth();
         this.inCave = false;
         this.activeCaveId = null;
         this.caveBoss = null;
@@ -4199,7 +4254,7 @@ class Game {
         this.sound.bossDefeat();
         this.player.hasZeusBolts = true;
 
-        setTimeout(() => {
+        this.afterBossFalls(2500, () => {
             this.sound.victoryFanfare();
             this.ui.showNotification(`${ZEUS_BOLT.icon} Your arrows are now Zeus's lightning bolts! (+${ZEUS_BOLT.damageBonus} DMG)`);
             this.ui.showDialog("Zeus comes apart into weather. The storm over the Cloudlands goes quiet for the first time in an age.", () => {
@@ -4216,7 +4271,7 @@ class Game {
                     }
                 );
             });
-        }, 2500);
+        });
     }
 
     tryRevealHiddenLadder() {

@@ -64,6 +64,8 @@ test.describe.serial("the pause menu", () => {
     test("Quit to Title leaves play and clears the menus", async () => {
         await openPause(page);
         await page.click("#pause-quit");
+        // Nothing has been saved, so the first press asks and the second leaves.
+        await page.click("#pause-quit");
 
         await expect(page.locator("#title-screen")).toBeVisible();
         await expect(page.locator("#pause-overlay")).toBeHidden();

@@ -130,6 +130,11 @@ class CombatSystem {
     useElement(player, elementName, monsters, boss, greenKnight) {
         const elem = ELEMENTS[elementName];
         const results = [];
+        // Powers reach a boss on the same terms as a sword or an arrow: not
+        // while he is still hidden, and not while he is still arriving.
+        const present = b => (b && b.alive && b.spawned && !(b.spawnAnimation > 0)) ? b : null;
+        boss = present(boss);
+        greenKnight = present(greenKnight);
 
         switch (elementName) {
             case "fire":
@@ -575,7 +580,7 @@ class CombatSystem {
                     }
                     if (a.isZeusBolt) this.spawnBoltImpact(a, m);
                     if (a.hypercharged) this.spawnHyperBeam(prevX, prevY, m.x, m.y, a.isFireArrow);
-                    this.chainHyperLaser(a, m, monsters, boss, greenKnight);
+                    hits.push(...this.chainHyperLaser(a, m, monsters, boss, greenKnight));
                     // Bow enchantment hit effect
                     if (a.bowEnchant) {
                         this.spawnEnchantHitEffect(a.bowEnchant, { x: a.x, y: a.y }, m);
@@ -610,7 +615,7 @@ class CombatSystem {
                     }
                     if (a.isZeusBolt) this.spawnBoltImpact(a, boss);
                     if (a.hypercharged) this.spawnHyperBeam(prevX, prevY, boss.x, boss.y, a.isFireArrow);
-                    this.chainHyperLaser(a, boss, monsters, boss, greenKnight);
+                    hits.push(...this.chainHyperLaser(a, boss, monsters, boss, greenKnight));
                     if (a.bowEnchant) {
                         this.spawnEnchantHitEffect(a.bowEnchant, { x: a.x, y: a.y }, boss);
                     }
@@ -641,7 +646,7 @@ class CombatSystem {
                     }
                     if (a.isZeusBolt) this.spawnBoltImpact(a, greenKnight);
                     if (a.hypercharged) this.spawnHyperBeam(prevX, prevY, greenKnight.x, greenKnight.y, a.isFireArrow);
-                    this.chainHyperLaser(a, greenKnight, monsters, boss, greenKnight);
+                    hits.push(...this.chainHyperLaser(a, greenKnight, monsters, boss, greenKnight));
                     if (a.bowEnchant) {
                         this.spawnEnchantHitEffect(a.bowEnchant, { x: a.x, y: a.y }, greenKnight);
                     }
@@ -658,9 +663,11 @@ class CombatSystem {
     }
 
     // After the beam lands, lightning jumps to nearby foes. Luca is struck at
-    // most once by the whole shot, and a jump onto him is capped.
+    // most once by the whole shot, and a jump onto him is capped. Returns the
+    // foes the lightning finished, so they count like any other kill.
     chainHyperLaser(arrow, origin, monsters, boss, greenKnight) {
-        if (!arrow || !arrow.hypercharged || !origin) return;
+        const kills = [];
+        if (!arrow || !arrow.hypercharged || !origin) return kills;
         const hit = new Set([origin]);
         let lucaAlready = this.isLuca(origin);
         let from = origin;
@@ -674,7 +681,9 @@ class CombatSystem {
                 lucaAlready = true;
                 damage = Math.min(damage, HYPER_LASER.lucaChainCap);
             }
-            next.takeDamage(damage, from.x, from.y);
+            if (next.takeDamage(damage, from.x, from.y)) {
+                kills.push({ target: next, damage, killed: true, isBoss: next === boss || next === greenKnight });
+            }
             const fiery = !!arrow.isFireArrow;
             this.spawnLightningBolt(from.x, from.y, next.x, next.y, true, fiery);
             this.spawnHitParticles(next.x, next.y, fiery ? "#ff5500" : "#fff6d0", fiery ? 8 : 5);
@@ -682,6 +691,7 @@ class CombatSystem {
             if (fiery) this.spawnElementEffect(next.x, next.y, "fire", 500);
             from = next;
         }
+        return kills;
     }
 
     nearestChainTarget(from, hit, monsters, boss, greenKnight, lucaAlready) {

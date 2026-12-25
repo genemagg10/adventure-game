@@ -209,7 +209,17 @@ class UIManager {
             this.closeSlots();
         });
 
+        document.getElementById("pause-overlay").addEventListener("click", (e) => {
+            if (e.target.id !== "pause-quit") this.disarmPauseQuit();
+        });
+
         document.getElementById("pause-quit").addEventListener("click", () => {
+            // Leaving throws away anything since the last save, so ask once.
+            if (this.game.hasUnsavedPlay() && !this.pauseQuitArmed) {
+                this.pauseQuitArmed = true;
+                document.getElementById("pause-quit").textContent = "Leave without saving?";
+                return;
+            }
             this.closePause();
             this.game.restart();
         });
@@ -1254,7 +1264,13 @@ class UIManager {
     openPause() {
         this.pauseOverlay = this.pauseOverlay || document.getElementById("pause-overlay");
         this.pauseOverlay.classList.remove("hidden");
+        this.disarmPauseQuit();
         this.game.paused = true;
+    }
+
+    disarmPauseQuit() {
+        this.pauseQuitArmed = false;
+        document.getElementById("pause-quit").textContent = "Quit to Title";
     }
 
     closePause() {
@@ -1540,7 +1556,8 @@ class UIManager {
         if (player.greenGemAttack) value += GREEN_GEM_ATTACK.bonus;
         if (player.hasMagicCharm) value += MAGIC_CHARM.damageBonus;
         if (player.hasGauntlet) value += CAVE_GAUNTLET.damageBonus;
-        if (player.purpleGemAttack) value += PURPLE_GEMS.attack.bonus;
+        // The Gem of Fury strengthens blades only; see Player.getBow().
+        if (kind === "weapon" && player.purpleGemAttack) value += PURPLE_GEMS.attack.bonus;
         if (player.hasRainbowGem) value += RAINBOW_GEM.bonus;
         if (kind === "bow" && player.hasZeusBolts) value += ZEUS_BOLT.damageBonus;
         return value;
@@ -1771,6 +1788,10 @@ class UIManager {
         const item = isWeapon || isBow || isArmor || isPotion;
         if (player.gold < item.price) {
             this.showNotification("Not enough gold!");
+            return;
+        }
+        if (isPotion && isPotion.effect === "shield" && player.shieldActive) {
+            this.showNotification("A shield is already up!");
             return;
         }
 

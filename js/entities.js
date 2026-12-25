@@ -467,6 +467,10 @@ class Player {
         if (this.shieldActive) {
             this.shieldHits--;
             if (this.shieldHits <= 0) this.shieldActive = false;
+            // The whole attack is blocked, not just the first frame it touches:
+            // an orb or a spin still overlaps the player on the next one.
+            this.invincible = true;
+            this.invincibleTimer = PLAYER_DEFAULTS.iframes;
             return false;
         }
 
@@ -1351,6 +1355,9 @@ class Boss {
         // Charge windup
         if (this.chargeWindup > 0) {
             this.chargeWindup -= dt;
+            // The warning line follows facing, so keep it on the real target.
+            const aim = normalize(player.x - this.x, player.y - this.y);
+            if (aim.x || aim.y) this.facing = aim;
             if (this.chargeWindup <= 0) {
                 this.charging = true;
                 this.chargeTimer = 600;
@@ -2312,6 +2319,9 @@ class GreenKnight {
 
         if (this.chargeWindup > 0) {
             this.chargeWindup -= dt;
+            // The warning line follows facing, so keep it on the real target.
+            const aim = normalize(player.x - this.x, player.y - this.y);
+            if (aim.x || aim.y) this.facing = aim;
             if (this.chargeWindup <= 0) {
                 this.charging = true;
                 this.chargeTimer = 600;
@@ -2882,6 +2892,9 @@ class OlympianBoss {
         }
         if (this.chargeWindup > 0) {
             this.chargeWindup -= dt;
+            // The warning line follows facing, so keep it on the real target.
+            const aim = normalize(player.x - this.x, player.y - this.y);
+            if (aim.x || aim.y) this.facing = aim;
             if (this.chargeWindup <= 0) {
                 this.charging = true;
                 this.chargeTimer = 620;

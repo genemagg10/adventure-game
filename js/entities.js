@@ -30,6 +30,8 @@ class Player {
         // Armor
         this.armors = ["cloth_tunic"];
         this.currentArmor = "cloth_tunic";
+        // Spare barding for companions. A piece a pet is wearing is not in this bag.
+        this.petArmors = [];
 
         // Bows & Arrows
         this.bows = ["rusty_bow"];

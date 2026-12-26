@@ -27,6 +27,7 @@ class Animal {
         this.size = def.size;
 
         this.tamed = false;
+        this.petArmor = null;
         this.alive = true;
         this.realm = "surface";
         this.deathTimer = 0;
@@ -429,6 +430,8 @@ class Animal {
     }
 
     takeDamage(amount, fromX, fromY) {
+        const worn = this.petArmor && typeof PET_ARMOR !== "undefined" ? PET_ARMOR[this.petArmor] : null;
+        if (worn) amount = Math.max(1, amount - worn.reduction);
         this.hp -= amount;
         this.flashTimer = 150;
 
@@ -459,6 +462,7 @@ class Animal {
         if (!this.alive) {
             ctx.globalAlpha = Math.max(0, this.deathTimer / ANIMAL_CONFIG.deathFadeTime);
             this.renderBody(ctx, sx, sy, time);
+            if (this.petArmor) this.renderPetArmor(ctx, sx, sy);
             ctx.restore();
             return;
         }
@@ -473,6 +477,7 @@ class Animal {
         } else {
             this.renderBody(ctx, sx, sy, time);
         }
+        if (this.petArmor) this.renderPetArmor(ctx, sx, sy);
         ctx.globalCompositeOperation = "source-over";
 
         // Freshly tamed sparkle
@@ -527,6 +532,7 @@ class Animal {
         ctx.fillText(Math.floor(beat) % 2 === 0 ? "\u266a" : "\u266b",
             sx + Math.sin(beat * 2) * 5, sy - this.size - 8 - notePhase * 14);
         ctx.restore();
+        if (this.petArmor) this.renderPetArmor(ctx, sx, sy);
     }
 
     renderThoughtApple(ctx, sx, sy, time) {
@@ -549,6 +555,25 @@ class Animal {
         ctx.beginPath();
         ctx.ellipse(sx + 3, sy + bob - 5, 2.5, 1.5, -0.5, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    // A small plate across the back, tinted to the barding the pet is wearing.
+    renderPetArmor(ctx, sx, sy) {
+        const worn = typeof PET_ARMOR !== "undefined" ? PET_ARMOR[this.petArmor] : null;
+        if (!worn) return;
+        const w = this.size * 1.7;
+        const h = Math.max(6, this.size * 0.62);
+        const top = sy - h * 0.35;
+        ctx.save();
+        ctx.fillStyle = "#1a120c";
+        ctx.fillRect(sx - w / 2 - 1, top - 1, w + 2, h + 2);
+        ctx.fillStyle = worn.color;
+        ctx.fillRect(sx - w / 2, top, w, h);
+        ctx.fillStyle = worn.trim;
+        ctx.fillRect(sx - w / 2, top, w, 2);
+        ctx.fillRect(sx - w / 2, top + h - 2, w, 2);
+        ctx.fillRect(sx - 1, top + 2, 2, h - 4);
+        ctx.restore();
     }
 
     renderBody(ctx, sx, sy, time) {

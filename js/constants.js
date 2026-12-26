@@ -166,6 +166,16 @@ const ARMOR = {
     ingozer_armor: { name: "Ingozer's Armour", icon: "🛡️", defense: 20, price: 0, description: "The most defensive armour in the land, from the hidden base — blocks 20 damage" },
 };
 
+// Armor for animal companions. One piece per pet. Reduction is flat, and a hit
+// still deals at least 1, so a dressed pet is tougher and not untouchable.
+const PET_ARMOR = {
+    leather_barding: { name: "Leather Barding", icon: "🦺", reduction: 2, price: 40, color: "#8a5a32", trim: "#c4a06a", description: "Light hide, cut for a companion" },
+    chain_barding: { name: "Chain Barding", icon: "⛓️", reduction: 4, price: 110, color: "#8e98a4", trim: "#d5dde6", description: "Linked rings a pet can carry" },
+    knights_barding: { name: "Knight's Barding", icon: "🏰", reduction: 6, price: 280, color: "#c6a24a", trim: "#f0d78a", description: "Bright plate, heavy but sure" },
+    turtle_pet_armor: { name: "Turtle Shell Pet Armor", icon: "🐢", reduction: 8, price: 0, color: "#2f7a48", trim: "#8dcea0", description: "A smaller plate from the giant turtle's shell" },
+};
+const BONE_PILE_CAP = 30;
+
 // Elements / Gem powers
 const ELEMENTS = {
     fire: { name: "Fire", icon: "🔥", color: "#ff4400", gemColor: "#ff6644", damage: 25, cooldown: 2000 },
@@ -278,8 +288,8 @@ const LADY_WARD = {
 
 // Shop locations (tile coordinates)
 const SHOP_LOCATIONS = [
-    { x: 15, y: 60, name: "Camelot Armory", inventory: ["iron_sword", "mace", "spear", "hunters_bow", "leather_armor", "chain_mail", "health_potion", "arrows_bundle", "apple", "apple_basket"] },
-    { x: 130, y: 20, name: "Desert Trader", inventory: ["battle_axe", "knights_blade", "longbow", "iron_plate", "knights_armor", "greater_health", "shield_potion", "arrows_bundle", "apple", "apple_basket"] },
+    { x: 15, y: 60, name: "Camelot Armory", inventory: ["iron_sword", "mace", "spear", "hunters_bow", "leather_armor", "chain_mail", "leather_barding", "chain_barding", "health_potion", "arrows_bundle", "apple", "apple_basket"] },
+    { x: 130, y: 20, name: "Desert Trader", inventory: ["battle_axe", "knights_blade", "longbow", "iron_plate", "knights_armor", "knights_barding", "greater_health", "shield_potion", "arrows_bundle", "apple", "apple_basket"] },
     { x: 75, y: 70, name: "Swamp Witch", inventory: ["health_potion", "greater_health", "shield_potion", "arrows_bundle", "apple", "apple_basket"] },
 ];
 

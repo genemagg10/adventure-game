@@ -2436,6 +2436,22 @@ body {
 .pet-intro strong { color: #b9d8a8; font-size: 11px; }
 .pet-intro p { margin-top: 2px; color: #74816f; font-family: 'Segoe UI', sans-serif; font-size: 8px; }
 
+.pet-armor-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.pet-armor-btn {
+    font-size: 9px;
+    padding: 3px 6px;
+    color: #e7d7a2;
+    background: #2a2418;
+    border: 1px solid #8a7340;
+    cursor: pointer;
+}
+.pet-card .pet-armor { color: #d7c48a; }
+
 .pet-card {
     grid-column: 1 / -1;
     padding: 7px;

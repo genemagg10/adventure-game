@@ -37,7 +37,7 @@ const SaveSystem = {
         "purpleGemHealth", "purpleGemAttack", "purpleGemArmor", "hasRainbowGem", "hasZeusBolts",
         "hasWorldtreeSeed", "healthPotions", "greaterHealthPotions", "apples", "monstersKilled",
         "energy", "maxEnergy",
-        "siblingId", "playerTag", "heldKeys",
+        "siblingId", "playerTag", "heldKeys", "petArmors",
     ],
 
     // Progress flags on the Game object itself. Note what is absent: the
@@ -62,6 +62,7 @@ const SaveSystem = {
         "hyperchargeTold",
         "ladyQuestState", "ladyQuestAsked", "merlinQuestState",
         "gravestones",
+        "bonePiles",
         "monsterGemDrops", "currentZone",
     ],
 
@@ -328,6 +329,7 @@ const SaveSystem = {
             y: c.y,
             hp: c.hp,
             maxHp: c.maxHp,
+            petArmor: c.petArmor || null,
         }));
     },
 
@@ -418,6 +420,13 @@ const SaveSystem = {
         if (!data) return false;
         this.overlay(game.player, data.player, this.PLAYER_FIELDS);
         this.overlay(game, data.game, this.GAME_FIELDS);
+        if (!Array.isArray(game.player.petArmors)) game.player.petArmors = [];
+        game.player.petArmors = game.player.petArmors.filter((id) => PET_ARMOR[id]);
+        if (!Array.isArray(game.bonePiles)) game.bonePiles = [];
+        game.bonePiles = game.bonePiles.filter((pile) => pile && typeof pile.x === "number" && typeof pile.y === "number").slice(-BONE_PILE_CAP);
+        for (const pile of game.bonePiles) {
+            if (pile.armor && !PET_ARMOR[pile.armor]) pile.armor = null;
+        }
         this.restoreCompanions(game, data.companions);
         this.restoreWorld(game.world, data.world);
         this.settleLandmarkIce(game);
@@ -489,6 +498,9 @@ const SaveSystem = {
             if (!entry || !ANIMAL_TYPES[entry.type]) continue;
             const animal = new Animal(entry.type, entry.x, entry.y);
             animal.tame(game.companions.length);
+            if (entry.petArmor && typeof PET_ARMOR !== "undefined" && PET_ARMOR[entry.petArmor]) {
+                animal.petArmor = entry.petArmor;
+            }
             // The taming glow is a one-off flourish for the moment it happens.
             animal.tameGlow = 0;
             if (typeof entry.maxHp === "number") animal.maxHp = entry.maxHp;

@@ -1535,12 +1535,13 @@ class UIManager {
         if (WEAPONS[itemId]) return "weapon";
         if (BOWS[itemId]) return "bow";
         if (ARMOR[itemId]) return "armor";
+        if (typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId]) return "armor";
         if (SHOP_POTIONS[itemId]) return "supply";
         return null;
     }
 
     itemFor(itemId) {
-        return WEAPONS[itemId] || BOWS[itemId] || ARMOR[itemId] || SHOP_POTIONS[itemId] || null;
+        return WEAPONS[itemId] || BOWS[itemId] || ARMOR[itemId] || (typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId]) || SHOP_POTIONS[itemId] || null;
     }
 
     speedLabel(speed) {
@@ -1575,6 +1576,9 @@ class UIManager {
 
     comparisonMarkup(itemId, kind, player) {
         if (kind === "supply") return "";
+        if (typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId]) {
+            return `<div class="stat-comparison"><div><span>PET</span><b>−${PET_ARMOR[itemId].reduction}</b></div><small>Damage a companion takes</small></div>`;
+        }
         const equippedId = kind === "weapon" ? player.currentWeapon : kind === "bow" ? player.currentBow : player.currentArmor;
         const current = kind === "armor"
             ? this.bonusDefense(player, equippedId)
@@ -1685,6 +1689,7 @@ class UIManager {
             ...player.weapons.filter(id => WEAPONS[id].price > 0 && id !== player.currentWeapon).map(id => ({ id, kind: "weapon" })),
             ...player.bows.filter(id => BOWS[id].price > 0 && id !== player.currentBow).map(id => ({ id, kind: "bow" })),
             ...player.armors.filter(id => ARMOR[id].price > 0 && id !== player.currentArmor).map(id => ({ id, kind: "armor" })),
+            ...(player.petArmors || []).filter(id => PET_ARMOR[id] && PET_ARMOR[id].price > 0).map(id => ({ id, kind: "armor" })),
         ];
     }
 
@@ -1771,6 +1776,12 @@ class UIManager {
             player.bows = player.bows.filter(b => b !== itemId);
             delete player.enchantments[itemId];
             this.showNotification(`Sold ${BOWS[itemId].name} for ${sellPrice} gold`);
+        } else if (itemType === "armor" && typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId]) {
+            const bag = player.petArmors || [];
+            const at = bag.indexOf(itemId);
+            if (at >= 0) bag.splice(at, 1);
+            player.petArmors = bag;
+            this.showNotification(`Sold ${PET_ARMOR[itemId].name} for ${sellPrice} gold`);
         } else if (itemType === "armor") {
             player.armors = player.armors.filter(a => a !== itemId);
             if (player.armorEnchantedId === itemId) {
@@ -1797,6 +1808,14 @@ class UIManager {
 
         player.gold -= item.price;
         if (this.game.sound) this.game.sound.shopBuy();
+
+        if (typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId]) {
+            if (!Array.isArray(player.petArmors)) player.petArmors = [];
+            player.petArmors.push(itemId);
+            this.showNotification(`Purchased ${PET_ARMOR[itemId].name}! Dress a companion from the Pets tab.`);
+            this.openShop(shop, player, this.activeShopCategory);
+            return;
+        }
 
         if (isWeapon) {
             player.addWeapon(itemId);
@@ -2037,10 +2056,39 @@ class UIManager {
             card.className = "pet-card";
             const hp = Math.max(0, Math.ceil(companion.hp));
             const pct = Math.max(0, Math.min(100, (companion.hp / companion.maxHp) * 100));
+            const worn = companion.petArmor && PET_ARMOR[companion.petArmor];
             card.innerHTML = `
                 <span class="pet-avatar">${companion.icon}</span>
-                <div><strong>${companion.name}</strong><small>${companion.flavor || "A loyal friend on the road"}</small><div class="pet-health"><i style="width:${pct}%"></i></div></div>
+                <div><strong>${companion.name}</strong><small>${companion.flavor || "A loyal friend on the road"}</small><div class="pet-health"><i style="width:${pct}%"></i></div><small class="pet-armor">${worn ? worn.icon + " " + worn.name + " · −" + worn.reduction + " damage" : "No barding"}</small></div>
                 <b>${hp}/${companion.maxHp} HP<br>${companion.damage} DMG</b>`;
+            const actions = document.createElement("div");
+            actions.className = "pet-armor-actions";
+            if (worn) {
+                const off = document.createElement("button");
+                off.type = "button";
+                off.className = "pet-armor-btn";
+                off.textContent = "Take off";
+                off.addEventListener("click", () => {
+                    this.game.unequipPetArmor(companion);
+                    this.openInventory(player, "pets");
+                });
+                actions.appendChild(off);
+            }
+            const spare = [...new Set(player.petArmors || [])];
+            for (const id of spare) {
+                const piece = PET_ARMOR[id];
+                if (!piece) continue;
+                const on = document.createElement("button");
+                on.type = "button";
+                on.className = "pet-armor-btn";
+                on.textContent = (worn ? "Swap " : "Wear ") + piece.name;
+                on.addEventListener("click", () => {
+                    this.game.equipPetArmor(companion, id);
+                    this.openInventory(player, "pets");
+                });
+                actions.appendChild(on);
+            }
+            card.appendChild(actions);
             this.inventoryItems.appendChild(card);
         }
 

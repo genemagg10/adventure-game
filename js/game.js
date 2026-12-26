@@ -157,6 +157,8 @@ class Game {
         this.wildAnimals = [];      // untamed critters roaming the surface
         this.gravestones = [];      // markers left where the player fell
         this.companions = [];       // tamed animals following the player
+        this.bonePiles = [];        // where a companion fell, and any barding left on the bones
+        this.nearBonePile = null;
         this.animalSpawnTimer = 0;
         this.nearAnimal = null;
         this.firstTameShown = false;
@@ -449,6 +451,8 @@ class Game {
         this.gravestones = [];
         this.hiddenBaseVisited = false;
         this.companions = [];
+        this.bonePiles = [];
+        this.nearBonePile = null;
         this.animalSpawnTimer = 0;
         this.nearAnimal = null;
         this.firstTameShown = false;
@@ -980,6 +984,106 @@ class Game {
         return hostiles;
     }
 
+    bonePileHere(pile) {
+        if (!pile) return false;
+        const realm = this.animalRealm();
+        if ((pile.realm || "surface") !== realm) return false;
+        if (realm === "cave" && pile.caveId !== this.activeCaveId) return false;
+        return true;
+    }
+
+    leaveBonePile(companion) {
+        if (!companion || companion.bonesLeft) return;
+        companion.bonesLeft = true;
+        if (!Array.isArray(this.bonePiles)) this.bonePiles = [];
+        this.bonePiles.push({
+            x: companion.x,
+            y: companion.y,
+            armor: companion.petArmor || null,
+            realm: companion.realm || this.animalRealm(),
+            caveId: this.inCave ? this.activeCaveId : null,
+        });
+        companion.petArmor = null;
+        const cap = typeof BONE_PILE_CAP === "number" ? BONE_PILE_CAP : 30;
+        while (this.bonePiles.length > cap) this.bonePiles.shift();
+    }
+
+    checkNearBonePile() {
+        this.nearBonePile = null;
+        if (!Array.isArray(this.bonePiles) || !this.player) return;
+        let best = null;
+        let bestDist = 42;
+        for (const pile of this.bonePiles) {
+            if (!pile || !pile.armor || !this.bonePileHere(pile)) continue;
+            const d = dist(this.player.x, this.player.y, pile.x, pile.y);
+            if (d < bestDist) {
+                bestDist = d;
+                best = pile;
+            }
+        }
+        this.nearBonePile = best;
+    }
+
+    pickUpBoneArmor() {
+        const pile = this.nearBonePile;
+        if (!pile || !pile.armor) return;
+        const id = pile.armor;
+        pile.armor = null;
+        if (!Array.isArray(this.player.petArmors)) this.player.petArmors = [];
+        this.player.petArmors.push(id);
+        const item = PET_ARMOR[id];
+        this.sound.weaponPickup();
+        this.ui.showNotification(item ? `${item.icon} ${item.name} picked up` : "Armor picked up");
+        this.nearBonePile = null;
+    }
+
+    equipPetArmor(companion, armorId) {
+        if (!companion || !companion.alive || !PET_ARMOR[armorId]) return false;
+        const bag = this.player.petArmors || [];
+        const at = bag.indexOf(armorId);
+        if (at < 0) return false;
+        bag.splice(at, 1);
+        if (companion.petArmor) bag.push(companion.petArmor);
+        companion.petArmor = armorId;
+        return true;
+    }
+
+    unequipPetArmor(companion) {
+        if (!companion || !companion.petArmor) return false;
+        if (!Array.isArray(this.player.petArmors)) this.player.petArmors = [];
+        this.player.petArmors.push(companion.petArmor);
+        companion.petArmor = null;
+        return true;
+    }
+
+    drawBonePile(ctx, pile, camera) {
+        const sx = pile.x - camera.x;
+        const sy = pile.y - camera.y;
+        if (sx < -20 || sy < -20 || sx > CANVAS_W + 20 || sy > CANVAS_H + 20) return;
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 4, 9, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f2ecdf";
+        ctx.fillRect(sx - 8, sy - 2, 7, 3);
+        ctx.fillRect(sx + 1, sy + 1, 8, 3);
+        ctx.fillRect(sx - 3, sy - 6, 3, 8);
+        ctx.fillStyle = "#d9d0be";
+        ctx.fillRect(sx - 6, sy + 3, 4, 2);
+        ctx.fillRect(sx + 4, sy - 4, 4, 2);
+        if (pile.armor && PET_ARMOR[pile.armor]) {
+            const worn = PET_ARMOR[pile.armor];
+            ctx.fillStyle = "#1a120c";
+            ctx.fillRect(sx - 8, sy - 14, 16, 8);
+            ctx.fillStyle = worn.color;
+            ctx.fillRect(sx - 7, sy - 13, 14, 6);
+            ctx.fillStyle = worn.trim;
+            ctx.fillRect(sx - 7, sy - 13, 14, 2);
+        }
+        ctx.restore();
+    }
+
     updateAnimals(dt, activeWorld, activeMonsters, activeBoss, activeGreenKnight) {
         const hostiles = this.getHostiles(activeMonsters, activeBoss, activeGreenKnight);
 
@@ -996,6 +1100,7 @@ class Game {
             }
             if (!companion.alive && !companion.deathAnnounced) {
                 companion.deathAnnounced = true;
+                this.leaveBonePile(companion);
                 this.sound.monsterDeath();
                 this.ui.showNotification(`${companion.icon} Your ${companion.name} has fallen!`);
             }
@@ -1765,6 +1870,7 @@ class Game {
         this.checkStrangeKeys();
         this.checkSkyProximity();
         this.checkNearAnimal();
+        this.checkNearBonePile();
         if (this.onSurface) {
             this.checkProximity();
         }
@@ -2055,12 +2161,15 @@ class Game {
             // than the Knight's Armor, and with the beast dead the Waiting
             // Ground will finally take a Worldtree Seed.
             const gotArmor = this.player.addArmor(GIANT_TURTLE.armorDrop);
+            if (!Array.isArray(this.player.petArmors)) this.player.petArmors = [];
+            this.player.petArmors.push("turtle_pet_armor");
             this.afterBossFalls(2000, () => {
                 const a = ARMOR[GIANT_TURTLE.armorDrop];
                 if (gotArmor) {
                     this.sound.weaponPickup();
                     this.ui.showNotification(`${a.icon} ${a.name} obtained! (DEF +${a.defense})`);
                 }
+                this.ui.showNotification(`${PET_ARMOR.turtle_pet_armor.icon} ${PET_ARMOR.turtle_pet_armor.name} for a companion`);
                 this.ui.showDialog(
                     "The giant snapping turtle heaves once, lets out a last grinding growl, and goes still. Its great " +
                     "domed shell splits cleanly along the seams.", () => {
@@ -2456,6 +2565,11 @@ class Game {
         if (this.nearSkyExit && this.inSky) {
             return { icon: "⬇️", short: "climb down", long: "climb back down" };
         }
+        if (this.nearBonePile) {
+            const item = PET_ARMOR[this.nearBonePile.armor];
+            const name = item ? item.name : "armor";
+            return { icon: item ? item.icon : "🦴", short: "pick up " + name, long: "pick up " + name };
+        }
         if (this.nearAnimal) {
             return this.animalInteract();
         }
@@ -2534,6 +2648,10 @@ class Game {
         }
         if (this.nearSkyExit && this.inSky) {
             this.exitSky();
+            return;
+        }
+        if (this.nearBonePile) {
+            this.pickUpBoneArmor();
             return;
         }
         if (this.nearAnimal) {
@@ -4562,6 +4680,14 @@ class Game {
                     render: () => GravestoneSprite.draw(ctx, s.x - this.camera.x, s.y - this.camera.y, this.time),
                 });
             }
+        }
+
+        for (const pile of this.bonePiles || []) {
+            if (!this.bonePileHere(pile)) continue;
+            renderables.push({
+                y: pile.y,
+                render: () => this.drawBonePile(ctx, pile, this.camera),
+            });
         }
 
         // Wild animals of this realm, and companions in every realm

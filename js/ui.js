@@ -1796,7 +1796,11 @@ class UIManager {
     }
 
     buyItem(itemId, isWeapon, isBow, isArmor, isPotion, player, shop) {
-        const item = isWeapon || isBow || isArmor || isPotion;
+        // The shop click looks items up in the player tables, and pet barding
+        // lives in its own table. Fall back to itemFor so a listed piece can
+        // still be priced and bought.
+        const item = isWeapon || isBow || isArmor || isPotion || this.itemFor(itemId);
+        if (!item) return;
         if (player.gold < item.price) {
             this.showNotification("Not enough gold!");
             return;

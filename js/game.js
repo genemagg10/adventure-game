@@ -1072,14 +1072,8 @@ class Game {
         ctx.fillStyle = "#d9d0be";
         ctx.fillRect(sx - 6, sy + 3, 4, 2);
         ctx.fillRect(sx + 4, sy - 4, 4, 2);
-        if (pile.armor && PET_ARMOR[pile.armor]) {
-            const worn = PET_ARMOR[pile.armor];
-            ctx.fillStyle = "#1a120c";
-            ctx.fillRect(sx - 8, sy - 14, 16, 8);
-            ctx.fillStyle = worn.color;
-            ctx.fillRect(sx - 7, sy - 13, 14, 6);
-            ctx.fillStyle = worn.trim;
-            ctx.fillRect(sx - 7, sy - 13, 14, 2);
+        if (pile.armor && typeof PetArmorSprites !== "undefined") {
+            PetArmorSprites.drawDropped(ctx, pile.armor, sx, sy - 2);
         }
         ctx.restore();
     }

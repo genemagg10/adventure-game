@@ -4,6 +4,7 @@ A history of Ingoizer's World, newest first. Luca created the game. Dates are Pa
 
 The version of a change is its pull request number. v80 is pull request 80. A change written straight onto main does not take the next number: it keeps the previous one and adds a step, such as v77.1. The first writing, before any pull request, is marked Direct.
 
+- **v86** — **December 26, 2026** — [#86](https://github.com/genemagg10/adventure-game/pull/86) — Companion barding is drawn to fit each friend, with stitching, rings, plates, or shell, and each piece has its own picture.
 - **v85** — **December 26, 2026** — [#85](https://github.com/genemagg10/adventure-game/pull/85) — Companions can wear barding, bought in a shop or found after the giant turtle. When a friend falls, a small pile of bones stays where they fell, and any barding they wore can be picked back up.
 - **v84** — **December 24, 2026** — [#84](https://github.com/genemagg10/adventure-game/pull/84) — A round of repairs. Boss rewards are yours the moment the boss falls, and an older save that missed one gets it back. A cave guardian you walk away from is waiting when you return. Creatures are there when you load a game in a cave or the Cloudlands. Quit to Title asks before it drops unsaved play, and the Shield Rune blocks the whole hit. No monster is waiting beside you when a new adventure begins.
 - **v83** — **November 14, 2026** — [#83](https://github.com/genemagg10/adventure-game/pull/83) — The curious tree near the castle looks like the other trees around it.

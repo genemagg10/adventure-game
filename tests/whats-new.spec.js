@@ -22,10 +22,10 @@ test("What's New sits beside Share and reads the chronicle", async ({ page }) =>
     await expect(page.locator("#news-overlay")).toBeVisible();
     await expect(page.locator("#title-screen")).toBeHidden();
     const version = page.locator(".news-version-badge").first();
-    await expect(version).toHaveText("v85");
+    await expect(version).toHaveText("v86");
     await expect(version.locator("a")).toHaveAttribute("target", "_blank");
-    await expect(version.locator("a")).toHaveAttribute("href", /\/pull\/85$/);
-    await expect(page.locator(".news-text").first()).toContainText("wear barding");
+    await expect(version.locator("a")).toHaveAttribute("href", /\/pull\/86$/);
+    await expect(page.locator(".news-text").first()).toContainText("drawn to fit");
 
     await page.focus("#news-scroll");
     await page.keyboard.press("Space");

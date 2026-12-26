@@ -2442,6 +2442,14 @@ body {
     flex-wrap: wrap;
     gap: 4px;
 }
+.pet-armor-icon {
+    width: 22px;
+    height: 22px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+.catalog-icon .pet-armor-icon { width: 36px; height: 36px; }
+.pet-armor-btn .pet-armor-icon { width: 20px; height: 20px; margin-right: 4px; }
 .pet-armor-btn {
     font-size: 9px;
     padding: 3px 6px;

@@ -1,6 +1,43 @@
 const { test, expect } = require("@playwright/test");
 const { startNewGame } = require("./helpers");
 
+test("each barding is cached pixel art, and the four pieces do not look alike", async ({ page }) => {
+    await startNewGame(page);
+    const result = await page.evaluate(() => {
+        const ids = ["leather_barding", "chain_barding", "knights_barding", "turtle_pet_armor"];
+        const prints = ids.map((id) => {
+            const first = PetArmorSprites.get(id, "fox", true);
+            const again = PetArmorSprites.get(id, "fox", true);
+            const data = first.getContext("2d").getImageData(0, 0, first.width, first.height).data;
+            let painted = 0;
+            const colors = new Set();
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] === 0) continue;
+                painted++;
+                colors.add(data[i] + "," + data[i + 1] + "," + data[i + 2]);
+            }
+            return {
+                same: first === again,
+                painted,
+                colors: colors.size,
+                icon: PetArmorSprites.icon(id).startsWith("data:image"),
+                drop: PetArmorSprites.dropped(id).width,
+            };
+        });
+        const fox = PetArmorSprites.get("leather_barding", "fox", true);
+        const owl = PetArmorSprites.get("leather_barding", "owl", true);
+        return { prints, shapesDiffer: fox.width !== owl.width || fox.height !== owl.height };
+    });
+    for (const print of result.prints) {
+        expect(print.same).toBe(true);
+        expect(print.painted).toBeGreaterThan(20);
+        expect(print.colors).toBeGreaterThan(3);
+        expect(print.icon).toBe(true);
+        expect(print.drop).toBeGreaterThan(8);
+    }
+    expect(result.shapesDiffer).toBe(true);
+});
+
 test("pet armor reduces the damage a companion takes, and a bare hit still lands", async ({ page }) => {
     await startNewGame(page);
     const result = await page.evaluate(() => {

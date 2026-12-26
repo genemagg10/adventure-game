@@ -1731,7 +1731,7 @@ class UIManager {
         const row = document.createElement("article");
         row.className = `catalog-row ${kind}${owned ? " owned" : ""}${equipped ? " equipped" : ""}${!selling && !canAfford ? " too-expensive" : ""}`;
         row.innerHTML = `
-            <div class="catalog-icon" aria-hidden="true">${item.icon}</div>
+            <div class="catalog-icon" aria-hidden="true">${(typeof PET_ARMOR !== "undefined" && PET_ARMOR[itemId] && typeof PetArmorSprites !== "undefined") ? PetArmorSprites.iconMarkup(itemId) : item.icon}</div>
             <div class="catalog-copy">
                 <div class="catalog-name"><strong>${item.name}</strong><span>${kind === "supply" ? "Supply" : kind}</span></div>
                 <p>${item.description}</p>
@@ -2057,9 +2057,10 @@ class UIManager {
             const hp = Math.max(0, Math.ceil(companion.hp));
             const pct = Math.max(0, Math.min(100, (companion.hp / companion.maxHp) * 100));
             const worn = companion.petArmor && PET_ARMOR[companion.petArmor];
+            const wornIcon = worn && typeof PetArmorSprites !== "undefined" ? PetArmorSprites.iconMarkup(companion.petArmor) : (worn ? worn.icon : "");
             card.innerHTML = `
                 <span class="pet-avatar">${companion.icon}</span>
-                <div><strong>${companion.name}</strong><small>${companion.flavor || "A loyal friend on the road"}</small><div class="pet-health"><i style="width:${pct}%"></i></div><small class="pet-armor">${worn ? worn.icon + " " + worn.name + " · −" + worn.reduction + " damage" : "No barding"}</small></div>
+                <div><strong>${companion.name}</strong><small>${companion.flavor || "A loyal friend on the road"}</small><div class="pet-health"><i style="width:${pct}%"></i></div><small class="pet-armor">${worn ? wornIcon + " " + worn.name + " · −" + worn.reduction + " damage" : "No barding"}</small></div>
                 <b>${hp}/${companion.maxHp} HP<br>${companion.damage} DMG</b>`;
             const actions = document.createElement("div");
             actions.className = "pet-armor-actions";
@@ -2081,7 +2082,7 @@ class UIManager {
                 const on = document.createElement("button");
                 on.type = "button";
                 on.className = "pet-armor-btn";
-                on.textContent = (worn ? "Swap " : "Wear ") + piece.name;
+                on.innerHTML = (typeof PetArmorSprites !== "undefined" ? PetArmorSprites.iconMarkup(id) : "") + (worn ? " Swap " : " Wear ") + piece.name;
                 on.addEventListener("click", () => {
                     this.game.equipPetArmor(companion, id);
                     this.openInventory(player, "pets");

@@ -125,6 +125,27 @@ test("sharing a note fits a phone and typing does not swing the sword", async ({
     expect(typed.text).toBe("Hello r");
 });
 
+test("barding can be bought from a shop by tapping", async ({ page }) => {
+    await startNewGame(page);
+    await page.evaluate(() => {
+        const g = window.game;
+        const shop = SHOP_LOCATIONS[0];
+        const pos = tileToWorld(shop.x, shop.y);
+        g.player.x = pos.x;
+        g.player.y = pos.y;
+        g.player.gold = 200;
+        g.checkProximity();
+    });
+    await page.tap('[data-action="interact"]');
+    await expect(page.locator("#shop-overlay")).toBeVisible();
+    await page.locator("#shop-tabs .category-tab", { hasText: "Armor" }).tap();
+    const row = page.locator("#shop-items .catalog-row", { hasText: "Leather Barding" });
+    await expect(row).toBeVisible();
+    await row.locator("button", { hasText: "Buy" }).tap();
+    await expect.poll(() => page.evaluate(() => (window.game.player.petArmors || []).includes("leather_barding"))).toBe(true);
+    expect(await page.evaluate(() => window.game.player.gold)).toBe(160);
+});
+
 test("what's new fits a phone and does not swing the sword", async ({ page }) => {
     await startNewGame(page);
     await openPause(page);
@@ -136,7 +157,7 @@ test("what's new fits a phone and does not swing the sword", async ({ page }) =>
 
     await page.tap("#pause-news");
     await expect(page.locator("#news-overlay")).toBeVisible();
-    await expect(page.locator(".news-text").first()).toContainText("drawn to fit");
+    await expect(page.locator(".news-text").first()).toContainText("can be bought");
 
     const fits = await page.evaluate(() => {
         const panel = document.querySelector(".news-panel").getBoundingClientRect();

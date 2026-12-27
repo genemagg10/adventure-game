@@ -2095,6 +2095,7 @@ class Game {
             this.player.arrows += 24;
             if (fresh) this.ui.showNotification(`${BOWS.laser_gun.icon} ${BOWS.laser_gun.name}`);
             this.recordDeed("luca-defeated");
+            this.tryBossPetBarding();
             setTimeout(() => this.sound.sealVictory(), 400);
             setTimeout(() => this.sound.laserAcquire(), 1100);
             return;
@@ -2102,6 +2103,7 @@ class Game {
 
         // The Olympian killed - only possible once Zeus is back in his true form
         if (isBoss && entity === this.olympianBoss) {
+            this.tryBossPetBarding();
             this.onOlympianDefeated();
             return;
         }
@@ -2113,6 +2115,7 @@ class Game {
             GameAnalytics.track("first-cave-completed");
             this.ui.hideBossHealth();
             this.sound.bossDefeat();
+            this.tryBossPetBarding();
             const caveWorld = this.caveWorlds[caveId];
             // The reward is theirs from the killing blow, so a save made before
             // the scene plays still has it.
@@ -2188,6 +2191,7 @@ class Game {
             this.recordDeed("green-knight");
             this.ui.hideBossHealth();
             this.sound.bossDefeat();
+            this.tryBossPetBarding();
             // Drop Magic Charm
             this.player.hasMagicCharm = true;
             this.afterBossFalls(2000, () => {
@@ -2222,6 +2226,7 @@ class Game {
             this.recordDeed("black-knight");
             this.ui.hideBossHealth();
             this.sound.bossDefeat();
+            this.tryBossPetBarding();
             // Drop Dark Knight's Crest
             this.player.hasDarkCrest = true;
             this.player.maxHp += DARK_CREST.maxHpBonus;
@@ -2293,6 +2298,8 @@ class Game {
                 this.ui.showDialog(`You picked up a ${w.name}! ${w.description}. Open inventory (I) to equip it.`);
             }
         }
+
+        if (drops.petArmor) this.grantPetBarding(drops.petArmor);
 
         // Armor drop
         if (drops.armor) {
@@ -3608,6 +3615,20 @@ class Game {
 
     arrowDropBounds(nightLoot) {
         return nightLoot ? NIGHT_POWER.arrows : NIGHT_POWER.dayArrows;
+    }
+
+    grantPetBarding(id) {
+        if (!id || id === "turtle_pet_armor" || typeof PET_ARMOR === "undefined" || !PET_ARMOR[id]) return false;
+        if (!Array.isArray(this.player.petArmors)) this.player.petArmors = [];
+        this.player.petArmors.push(id);
+        this.sound.weaponPickup();
+        this.ui.showPetArmorFind(id);
+        return true;
+    }
+
+    tryBossPetBarding() {
+        if (Math.random() >= PET_BARDING_DROP.boss) return false;
+        return this.grantPetBarding("knights_barding");
     }
 
     nightLootFor(entity) {

@@ -970,6 +970,7 @@ class Monster {
             weapon: null,
             armor: null,
             gem: false,
+            petArmor: null,
         };
 
         const weaponBase = this.weaponDropChance || 0.3;
@@ -988,6 +989,10 @@ class Monster {
         const gemChance = night ? Math.min(NIGHT_POWER.gemCap, gemBase * NIGHT_POWER.dropChance) : gemBase;
         if (this.gemDrop && Math.random() < gemChance) {
             drops.gem = true;
+        }
+
+        if (typeof petBardingChance === "function" && Math.random() < petBardingChance(this, night)) {
+            drops.petArmor = petBardingTier(this);
         }
 
         return drops;

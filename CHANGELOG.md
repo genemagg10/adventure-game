@@ -4,6 +4,7 @@ A history of Ingoizer's World, newest first. Luca created the game. Dates are Pa
 
 The version of a change is its pull request number. v80 is pull request 80. A change written straight onto main does not take the next number: it keeps the previous one and adds a step, such as v77.1. The first writing, before any pull request, is marked Direct.
 
+- **v88** — **December 27, 2026** — [#88](https://github.com/genemagg10/adventure-game/pull/88) — Now and then a fallen monster leaves barding a companion can wear.
 - **v87** — **December 26, 2026** — [#87](https://github.com/genemagg10/adventure-game/pull/87) — Barding for companions can be bought at the shops that sell it, and a bought piece stays after a save.
 - **v86** — **December 26, 2026** — [#86](https://github.com/genemagg10/adventure-game/pull/86) — Companion barding is drawn to fit each friend, with stitching, rings, plates, or shell, and each piece has its own picture.
 - **v85** — **December 26, 2026** — [#85](https://github.com/genemagg10/adventure-game/pull/85) — Companions can wear barding, bought in a shop or found after the giant turtle. When a friend falls, a small pile of bones stays where they fell, and any barding they wore can be picked back up.

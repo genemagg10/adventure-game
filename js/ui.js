@@ -551,6 +551,23 @@ class UIManager {
     }
 
     // Notification
+    showPetArmorFind(armorId) {
+        const item = typeof PET_ARMOR !== "undefined" ? PET_ARMOR[armorId] : null;
+        if (!item) return;
+        this.clearNotification();
+        const el = document.createElement("div");
+        el.className = "notification pet-armor-find";
+        if (typeof PetArmorSprites !== "undefined") {
+            el.innerHTML = PetArmorSprites.iconMarkup(armorId);
+        }
+        el.appendChild(document.createTextNode(`Found ${item.name}! Dress a companion from the Pets tab.`));
+        document.getElementById("game-container").appendChild(el);
+        this.notificationTimer = setTimeout(() => {
+            el.remove();
+            this.notificationTimer = 0;
+        }, 2500);
+    }
+
     showNotification(text) {
         this.clearNotification();
 

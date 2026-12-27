@@ -2746,6 +2746,13 @@ button.relic-card:hover { filter: brightness(1.18); }
 }
 
 /* Notification */
+.notification .pet-armor-icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    vertical-align: middle;
+    image-rendering: pixelated;
+}
 .notification {
     position: absolute;
     top: 70px;

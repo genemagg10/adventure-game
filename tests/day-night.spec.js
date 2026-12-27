@@ -35,7 +35,7 @@ test("night strengthens hostile monsters and improves their loot", async ({ page
         const cave = { hp: caveGoblin.maxHp, damage: caveGoblin.damage, boosted: !!caveGoblin.nightBoosted };
         const arrows = g.arrowDropBounds(true).slice();
 
-        const rolls = [0, 0.35, 0.35, 0.2];
+        const rolls = [0, 0.35, 0.35, 0.2, 0.99];
         const original = Math.random;
         const queue = () => {
             let i = 0;
@@ -97,8 +97,8 @@ test("night strengthens hostile monsters and improves their loot", async ({ page
     expect(result.guard.damage).toBe(15);
     expect(result.guard.boosted).toBe(false);
     expect(result.arrows).toEqual([2, 4]);
-    expect(result.dayDrops).toEqual({ gold: 10, weapon: null, armor: null, gem: false });
-    expect(result.nightDrops).toEqual({ gold: 15, weapon: "iron_sword", armor: "chain_mail", gem: true });
+    expect(result.dayDrops).toEqual({ gold: 10, weapon: null, armor: null, gem: false, petArmor: null });
+    expect(result.nightDrops).toEqual({ gold: 15, weapon: "iron_sword", armor: "chain_mail", gem: true, petArmor: null });
     expect(result.savedTime).toBeGreaterThan(0);
     expect(result.dawn.isNight).toBe(false);
     expect(result.dawn.boosted).toBe(false);

@@ -176,6 +176,31 @@ const PET_ARMOR = {
 };
 const BONE_PILE_CAP = 30;
 
+// Rare companion barding from a fallen monster. Turtle shell stays with the
+// giant turtle and is never chosen here.
+const PET_BARDING_DROP = {
+    ordinary: 0.06,
+    elite: 0.12,
+    boss: 0.22,
+    nightScale: 1.5,
+    nightCap: 0.16,
+};
+
+function petBardingTier(monster) {
+    if (!monster) return "leather_barding";
+    const hp = monster.maxHp || monster.hp || 0;
+    if (monster.isCaveMonster || monster.isSkyMonster || hp >= 65) return "knights_barding";
+    if (hp >= 45) return "chain_barding";
+    return "leather_barding";
+}
+
+function petBardingChance(monster, night) {
+    const elite = monster && (monster.isCaveMonster || monster.isSkyMonster || (monster.maxHp || 0) >= 65);
+    let chance = elite ? PET_BARDING_DROP.elite : PET_BARDING_DROP.ordinary;
+    if (night) chance = Math.min(PET_BARDING_DROP.nightCap, chance * PET_BARDING_DROP.nightScale);
+    return chance;
+}
+
 // Elements / Gem powers
 const ELEMENTS = {
     fire: { name: "Fire", icon: "🔥", color: "#ff4400", gemColor: "#ff6644", damage: 25, cooldown: 2000 },

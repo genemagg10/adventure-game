@@ -157,7 +157,7 @@ test("what's new fits a phone and does not swing the sword", async ({ page }) =>
 
     await page.tap("#pause-news");
     await expect(page.locator("#news-overlay")).toBeVisible();
-    await expect(page.locator(".news-text").first()).toContainText("can be bought");
+    await expect(page.locator(".news-text").first()).toContainText("fallen monster leaves barding");
 
     const fits = await page.evaluate(() => {
         const panel = document.querySelector(".news-panel").getBoundingClientRect();
